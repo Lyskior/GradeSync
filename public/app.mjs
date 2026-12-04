@@ -11,10 +11,10 @@ app.querySelectorAll('[data-apply]').forEach(b=>b.onclick=()=>{future=structured
 app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-open'))open(Number(b.dataset.open));else if(b.hasAttribute('data-back')){selected=-1;render()}else if(b.hasAttribute('data-reset'))open(selected);else if(b.hasAttribute('data-remove')){const a=future.splice(Number(b.dataset.remove),1)[0];for(const k of Object.keys(locks))if(k.startsWith(a.id+':'))delete locks[k];render()}});
 app.addEventListener('change',e=>{const x=e.target;if(x.id==='formative')show=x.checked;else if(x.id==='target'){target=x.value;custom=''}else if(x.id==='custom')custom=x.value;else if(x.dataset.edit){const [i,j]=x.dataset.edit.split(':').map(Number);base[i].scores[j].grade=x.value||null}else if(x.dataset.future){const [i,j]=x.dataset.future.split(':').map(Number);future[i].scores[j].grade=x.value}else if(x.dataset.lock){locks[x.dataset.lock]=x.value}else return;render()});app.addEventListener('submit',e=>{if(e.target.id!=='add')return;e.preventDefault();const f=new FormData(e.target),w=Number(f.get('weight')),cats=f.getAll('blc');if(!(w>0)||!cats.length){alert('Enter a positive weight and select at least one BLC.');return}future.push({id:'f'+(++counter),name:f.get('name').trim()||`Future assessment ${counter}`,date:'Hypothetical',type:'HS Summative',weight:w,scores:cats.map(i=>({code:'SIM',category:courses[selected].categories[Number(i)].name,grade:'A'}))});render()});
 function accept(p){courses=p.courses;demo=p.demo;if(p.demo)record(p);$('status').textContent=p.demo?'Demo data':`Last synced/imported ${new Date(p.updated).toLocaleString()}`;selected=-1;render()}
-let account=null, generation=0, replaying=false;
+let account=null, generation=0, replaying=false, demoRequested=false;
 const authPanel=$('auth-panel'), authMessage=$('auth-message');
 function clearView(){courses=[];history=[];changes=[];base=[];future=[];locks={};selected=-1;demo=true;app.textContent='Loading…';$('status').textContent='';}
-function controls(){ $('login').hidden=!!account; $('logout').hidden=!account; $('import-label').hidden=!account; $('notify').hidden=true; $('sync').hidden=true; $('account').textContent=account?.email||''; }
+function controls(){ $('login').hidden=!!account || !demoRequested; $('logout').hidden=!account; $('import-label').hidden=!account; $('notify').hidden=true; $('sync').hidden=true; $('account').textContent=account?.email||''; }
 function validate(raw){
   if(!Array.isArray(raw)||raw.length>100)throw Error('Expected an array of courses (grades.json).');
   const str=x=>{if(typeof x!=='string'||x.length>1000)throw Error('Invalid text in grade file');return x};
@@ -23,10 +23,10 @@ function validate(raw){
   return raw.map(c=>({course:str(c.course),grade:str(c.grade),categories:arr(c.categories,100).map(b=>({name:str(b.name),weight:num(b.weight),grade:str(b.grade??''),percent:b.percent==null?null:num(b.percent)})),assessments:arr(c.assessments,5000).map(a=>({name:str(a.name),date:str(a.date),type:str(a.type),weight:a.weight==null?null:num(a.weight),excluded:a.excluded===true,scores:arr(a.scores,100).map(s=>({code:str(s.code??''),category:str(s.category),grade:s.grade==null?null:str(s.grade),excluded:s.excluded===true}))}))}));
 }
 async function refresh(){
- const epoch=++generation; clearView(); account=null; controls();
+ const epoch=++generation; clearView(); account=null; authPanel.hidden=true; app.hidden=false; controls();
  try{
    const user=await getUser(); if(epoch!==generation)return; account=user;controls();
-   if(!user){const r=await fetch('/api/grades');if(!r.ok)throw Error('Could not load demo');const p=await r.json();if(epoch!==generation)return;if(!p.demo){app.textContent='Sign in to view private cloud grades.';return;}accept({...p,courses:validate(p.courses)});return;}
+   if(!user){if(!demoRequested){showLogin();return;}const r=await fetch('/api/grades');if(!r.ok)throw Error('Could not load demo');const p=await r.json();if(epoch!==generation)return;if(!p.demo){app.textContent='Sign in to view private cloud grades.';return;}accept({...p,courses:validate(p.courses)});return;}
    const snapshots=await loadHistory(); if(epoch!==generation)return;
    replaying=true;try{for(const snap of snapshots){record({demo:false,courses:validate(snap.courses),updated:snap.created_at});}}finally{replaying=false;}
    const latest=await loadGrades();if(epoch!==generation)return;
@@ -34,12 +34,24 @@ async function refresh(){
    else{app.textContent='No private grades yet. Use Import grades.json to upload your own PowerSchool snapshot.';$('status').textContent='No snapshot';}
  }catch(e){if(epoch===generation){app.textContent='Could not load grades: '+e.message;}}
 }
-$('home').onclick=()=>{if(courses.length){selected=-1;render()}};
-$('login').onclick=()=>{authPanel.hidden=false;authMessage.textContent='';};
-$('cancel-login').onclick=()=>{authPanel.hidden=true;};
-$('login-form').onsubmit=async e=>{e.preventDefault();const form=e.currentTarget;const f=new FormData(form);const b=form.querySelector('button[type=submit]');b.disabled=true;authMessage.textContent='Signing in…';try{await signIn(String(f.get('email')).trim(),String(f.get('password')));form.reset();authPanel.hidden=true;await refresh();}catch(err){authMessage.textContent=err.message;}finally{b.disabled=false;}};
-$('logout').onclick=async()=>{++generation;account=null;clearView();controls();try{await signOut();await refresh();}catch(e){app.textContent='Sign-out failed. Refresh and try again: '+e.message;}};
+const demoButton=$('cancel-login');
+demoButton.textContent='Explore demo';
+demoButton.style.marginTop='12px';
+demoButton.style.display='block';
+demoButton.style.width='100%';
+authPanel.querySelector('h2').textContent='Welcome back.';
+authPanel.querySelector('p').textContent='Sign in to access your academic dashboard. Use your separate GradeSync password.';
+function showLogin(){
+ ++generation; demoRequested=false; clearView(); controls();
+ app.hidden=true; authPanel.hidden=false; authMessage.textContent='';
+ $('login-form').reset();
+}
+$('home').onclick=()=>{if(!account){showLogin();return;}if(courses.length){selected=-1;render()}};
+$('login').onclick=showLogin;
+demoButton.onclick=()=>{demoRequested=true;authPanel.hidden=true;refresh();};
+$('login-form').onsubmit=async e=>{e.preventDefault();const form=e.currentTarget;const f=new FormData(form);const b=form.querySelector('button[type=submit]');b.disabled=true;authMessage.textContent='Signing in…';try{await signIn(String(f.get('email')).trim(),String(f.get('password')));form.reset();demoRequested=false;authPanel.hidden=true;await refresh();}catch(err){authMessage.textContent=err.message;}finally{b.disabled=false;}};
+$('logout').onclick=async()=>{++generation;demoRequested=false;account=null;clearView();controls();try{await signOut();await refresh();}catch(e){app.textContent='Sign-out failed. Refresh and try again: '+e.message;}};
 $('import-file').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file||!account)return;const epoch=generation;try{if(file.size>5*1024*1024)throw Error('File exceeds 5 MB');const parsed=validate(JSON.parse(await file.text()));if(epoch!==generation)return;await saveGrades(parsed);if(epoch===generation)await refresh();}catch(err){if(epoch===generation)alert(err.message);}};
 // React to account changes in other tabs without doing async work inside the auth callback.
-supabase.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT') {++generation;account=null;clearView();controls();setTimeout(refresh,0);}});
+supabase.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT') {++generation;demoRequested=false;account=null;clearView();controls();setTimeout(refresh,0);}});
 refresh();
