@@ -13,8 +13,36 @@ app.addEventListener('change',e=>{const x=e.target;if(x.id==='formative')show=x.
 function accept(p){courses=p.courses;demo=p.demo;if(p.demo)record(p);$('status').textContent=p.demo?'Demo data':`Last synced/imported ${new Date(p.updated).toLocaleString()}`;selected=-1;render()}
 let account=null, generation=0, replaying=false, demoRequested=false;
 const authPanel=$('auth-panel'), authMessage=$('auth-message');
+let authMode='login', recovery=false;
+const form=$('login-form'), emailInput=form.elements.email, passwordInput=form.elements.password;
+const authLinks=document.createElement('div');
+authLinks.className='row';authLinks.style.marginTop='16px';
+authLinks.innerHTML='<button type="button" id="register-mode">Create account</button><button type="button" id="forgot-mode">Forgot password?</button><button type="button" id="back-login" hidden>Back to sign in</button>';
+form.after(authLinks);
+const connectPanel=document.createElement('section');
+connectPanel.className='panel auth-panel';connectPanel.hidden=true;
+connectPanel.innerHTML='<h2>Connect PowerSchool</h2><p>Korea International School</p><p>Website-only synchronization is not available yet. GradeSync needs an authorized PowerSchool integration before it can retrieve grades directly.</p><p><strong>Status: Not connected</strong></p><p class="muted">Never enter your school password into GradeSync. You can import a grade snapshot in the meantime.</p><a href="https://kis.powerschool.com/public/" target="_blank" rel="noopener noreferrer">Open official PowerSchool portal</a><div style="margin-top:16px"><button type="button" id="close-connect">Back to dashboard</button></div>';
+app.before(connectPanel);
+const connectButton=document.createElement('button');connectButton.id='connect-powerschool';connectButton.textContent='Connect PowerSchool';connectButton.hidden=true;$('import-label').before(connectButton);
+connectButton.onclick=()=>{connectPanel.hidden=false;app.hidden=true;};
+$('close-connect').onclick=()=>{connectPanel.hidden=true;app.hidden=false;};
+function setAuthMode(mode){
+ authMode=mode;form.reset();authMessage.textContent='';
+ const register=mode==='register', forgot=mode==='forgot', reset=mode==='reset';
+ authPanel.querySelector('h2').textContent=register?'Create your account':forgot?'Reset your password':reset?'Choose a new password':'Welcome back.';
+ authPanel.querySelector('p').textContent=register?'Use your own email and create a separate GradeSync password. Verify your email before signing in.':forgot?'Enter your GradeSync email to request a recovery link.':reset?'Choose a new GradeSync password.':'Sign in to access your academic dashboard. Use your separate GradeSync password.';
+ emailInput.closest('label').hidden=reset;emailInput.required=!reset;
+ passwordInput.closest('label').hidden=forgot;passwordInput.required=!forgot;passwordInput.minLength=register||reset?8:0;
+ passwordInput.autocomplete=register||reset?'new-password':'current-password';
+ form.querySelector('button[type=submit]').textContent=register?'Create account':forgot?'Send recovery link':reset?'Update password':'Sign in';
+ $('register-mode').hidden=mode!=='login';$('forgot-mode').hidden=mode!=='login';$('back-login').hidden=mode==='login'||reset;
+ $('cancel-login').hidden=reset;
+}
+$('register-mode').onclick=()=>setAuthMode('register');
+$('forgot-mode').onclick=()=>setAuthMode('forgot');
+$('back-login').onclick=()=>setAuthMode('login');
 function clearView(){courses=[];history=[];changes=[];base=[];future=[];locks={};selected=-1;demo=true;app.textContent='Loading…';$('status').textContent='';}
-function controls(){ $('login').hidden=!!account || !demoRequested; $('logout').hidden=!account; $('import-label').hidden=!account; $('notify').hidden=true; $('sync').hidden=true; $('account').textContent=account?.email||''; }
+function controls(){ connectButton.hidden=!account || recovery; if(!account)connectPanel.hidden=true; $('login').hidden=!!account || !demoRequested; $('logout').hidden=!account; $('import-label').hidden=!account; $('notify').hidden=true; $('sync').hidden=true; $('account').textContent=account?.email||''; }
 function validate(raw){
   if(!Array.isArray(raw)||raw.length>100)throw Error('Expected an array of courses (grades.json).');
   const str=x=>{if(typeof x!=='string'||x.length>1000)throw Error('Invalid text in grade file');return x};
@@ -23,15 +51,16 @@ function validate(raw){
   return raw.map(c=>({course:str(c.course),grade:str(c.grade),categories:arr(c.categories,100).map(b=>({name:str(b.name),weight:num(b.weight),grade:str(b.grade??''),percent:b.percent==null?null:num(b.percent)})),assessments:arr(c.assessments,5000).map(a=>({name:str(a.name),date:str(a.date),type:str(a.type),weight:a.weight==null?null:num(a.weight),excluded:a.excluded===true,scores:arr(a.scores,100).map(s=>({code:str(s.code??''),category:str(s.category),grade:s.grade==null?null:str(s.grade),excluded:s.excluded===true}))}))}));
 }
 async function refresh(){
- const epoch=++generation; clearView(); account=null; authPanel.hidden=true; app.hidden=false; controls();
+ if(recovery)return;
+ const epoch=++generation; clearView(); account=null; connectPanel.hidden=true; authPanel.hidden=true; app.hidden=false; controls();
  try{
-   const user=await getUser(); if(epoch!==generation)return; account=user;controls();
+   const user=await getUser(); if(epoch!==generation||recovery)return; account=user;controls();
    if(!user){if(!demoRequested){showLogin();return;}const r=await fetch('/api/grades');if(!r.ok)throw Error('Could not load demo');const p=await r.json();if(epoch!==generation)return;if(!p.demo){app.textContent='Sign in to view private cloud grades.';return;}accept({...p,courses:validate(p.courses)});return;}
    const snapshots=await loadHistory(); if(epoch!==generation)return;
    replaying=true;try{for(const snap of snapshots){record({demo:false,courses:validate(snap.courses),updated:snap.created_at});}}finally{replaying=false;}
    const latest=await loadGrades();if(epoch!==generation)return;
    if(latest){accept({courses:validate(latest.courses),demo:false,updated:latest.created_at});$('status').textContent='Cloud snapshot: '+new Date(latest.created_at).toLocaleString();}
-   else{app.textContent='No private grades yet. Use Import grades.json to upload your own PowerSchool snapshot.';$('status').textContent='No snapshot';}
+   else{app.textContent='No private grades yet. Connect PowerSchool to learn about synchronization, or import your own grade snapshot.';$('status').textContent='No snapshot';connectPanel.hidden=false;app.hidden=true;}
  }catch(e){if(epoch===generation){app.textContent='Could not load grades: '+e.message;}}
 }
 const demoButton=$('cancel-login');
@@ -44,14 +73,37 @@ authPanel.querySelector('p').textContent='Sign in to access your academic dashbo
 function showLogin(){
  ++generation; demoRequested=false; clearView(); controls();
  app.hidden=true; authPanel.hidden=false; authMessage.textContent='';
- $('login-form').reset();
+ connectPanel.hidden=true;setAuthMode('login');
 }
-$('home').onclick=()=>{if(!account){showLogin();return;}if(courses.length){selected=-1;render()}};
+$('home').onclick=()=>{if(recovery)return;if(!account){showLogin();return;}connectPanel.hidden=true;app.hidden=false;if(courses.length){selected=-1;render()}};
 $('login').onclick=showLogin;
 demoButton.onclick=()=>{demoRequested=true;authPanel.hidden=true;refresh();};
-$('login-form').onsubmit=async e=>{e.preventDefault();const form=e.currentTarget;const f=new FormData(form);const b=form.querySelector('button[type=submit]');b.disabled=true;authMessage.textContent='Signing in…';try{await signIn(String(f.get('email')).trim(),String(f.get('password')));form.reset();demoRequested=false;authPanel.hidden=true;await refresh();}catch(err){authMessage.textContent=err.message;}finally{b.disabled=false;}};
+form.onsubmit=async e=>{
+ e.preventDefault();const mode=authMode, f=new FormData(form), b=form.querySelector('button[type=submit]');
+ const email=String(f.get('email')||'').trim(), password=String(f.get('password')||'');
+ const redirect=location.origin+'/';
+ b.disabled=true;authMessage.textContent='Working…';
+ try{
+  if(mode==='register'){
+   const {error}=await supabase.auth.signUp({email,password,options:{emailRedirectTo:redirect}});
+   if(error)throw error;
+   await supabase.auth.signOut();setAuthMode('login');
+   authMessage.textContent='If registration is available, check your email for a confirmation link before signing in.';
+  }else if(mode==='forgot'){
+   const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:redirect});
+   if(error)throw error;
+   authMessage.textContent='If an account exists, check your email for a recovery link.';
+  }else if(mode==='reset'){
+   const {error}=await supabase.auth.updateUser({password});
+   if(error)throw error;
+   recovery=false;await signOut();showLogin();authMessage.textContent='Password updated. Sign in with your new password.';
+  }else{
+   await signIn(email,password);form.reset();demoRequested=false;authPanel.hidden=true;await refresh();
+  }
+ }catch(err){authMessage.textContent=err.message;}finally{b.disabled=false;}
+};
 $('logout').onclick=async()=>{++generation;demoRequested=false;account=null;clearView();controls();try{await signOut();await refresh();}catch(e){app.textContent='Sign-out failed. Refresh and try again: '+e.message;}};
 $('import-file').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file||!account)return;const epoch=generation;try{if(file.size>5*1024*1024)throw Error('File exceeds 5 MB');const parsed=validate(JSON.parse(await file.text()));if(epoch!==generation)return;await saveGrades(parsed);if(epoch===generation)await refresh();}catch(err){if(epoch===generation)alert(err.message);}};
 // React to account changes in other tabs without doing async work inside the auth callback.
-supabase.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT') {++generation;demoRequested=false;account=null;clearView();controls();setTimeout(refresh,0);}});
+supabase.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY'){++generation;recovery=true;account=null;clearView();controls();app.hidden=true;authPanel.hidden=false;setAuthMode('reset');}else if(event==='SIGNED_OUT'&&!recovery){++generation;demoRequested=false;account=null;clearView();controls();setTimeout(()=>{if(!recovery&&authMode==='login'&&authPanel.hidden)refresh();},0);}});
 refresh();
