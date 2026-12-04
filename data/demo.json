@@ -1,0 +1,236 @@
+[
+  {
+    "course": "Demo Spanish",
+    "grade": "A",
+    "categories": [
+      {
+        "name": "Interpersonal Communication",
+        "weight": 50,
+        "grade": "A",
+        "percent": 95
+      },
+      {
+        "name": "Interpretive Communication",
+        "weight": 20,
+        "grade": "B+",
+        "percent": 88.33
+      },
+      {
+        "name": "Presentational Communication",
+        "weight": 30,
+        "grade": "A-",
+        "percent": 91.67
+      }
+    ],
+    "assessments": [
+      {
+        "name": "Demo assessment 1",
+        "date": "11/20/2026",
+        "type": "HS Summative",
+        "weight": 10,
+        "scores": [
+          {
+            "code": "HS.DEMO",
+            "category": "Interpersonal Communication",
+            "grade": "A"
+          }
+        ]
+      },
+      {
+        "name": "Demo assessment 2",
+        "date": "11/20/2026",
+        "type": "HS Summative",
+        "weight": 10,
+        "scores": [
+          {
+            "code": "HS.DEMO",
+            "category": "Interpretive Communication",
+            "grade": "B+"
+          }
+        ]
+      },
+      {
+        "name": "Demo assessment 3",
+        "date": "11/20/2026",
+        "type": "HS Summative",
+        "weight": 10,
+        "scores": [
+          {
+            "code": "HS.DEMO",
+            "category": "Presentational Communication",
+            "grade": "A-"
+          }
+        ]
+      },
+      {
+        "name": "Practice activity",
+        "date": "11/21/2026",
+        "type": "HS Formative",
+        "weight": 5,
+        "scores": [
+          {
+            "code": "HS.DEMO",
+            "category": "Interpersonal Communication",
+            "grade": "B"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "course": "Demo Calculus",
+    "grade": "A-",
+    "categories": [
+      {
+        "name": "Communication of Reasoning",
+        "weight": 20,
+        "grade": "A",
+        "percent": 95
+      },
+      {
+        "name": "Concepts & Procedures",
+        "weight": 40,
+        "grade": "B+",
+        "percent": 88.33
+      },
+      {
+        "name": "Problem Solving and Modeling",
+        "weight": 40,
+        "grade": "A-",
+        "percent": 91.67
+      }
+    ],
+    "assessments": [
+      {
+        "name": "Demo assessment 1",
+        "date": "11/20/2026",
+        "type": "HS Summative",
+        "weight": 10,
+        "scores": [
+          {
+            "code": "HS.DEMO",
+            "category": "Communication of Reasoning",
+            "grade": "A"
+          }
+        ]
+      },
+      {
+        "name": "Demo assessment 2",
+        "date": "11/20/2026",
+        "type": "HS Summative",
+        "weight": 10,
+        "scores": [
+          {
+            "code": "HS.DEMO",
+            "category": "Concepts & Procedures",
+            "grade": "B+"
+          }
+        ]
+      },
+      {
+        "name": "Demo assessment 3",
+        "date": "11/20/2026",
+        "type": "HS Summative",
+        "weight": 10,
+        "scores": [
+          {
+            "code": "HS.DEMO",
+            "category": "Problem Solving and Modeling",
+            "grade": "A-"
+          }
+        ]
+      },
+      {
+        "name": "Practice activity",
+        "date": "11/21/2026",
+        "type": "HS Formative",
+        "weight": 5,
+        "scores": [
+          {
+            "code": "HS.DEMO",
+            "category": "Communication of Reasoning",
+            "grade": "B"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "course": "Demo Science",
+    "grade": "A-",
+    "categories": [
+      {
+        "name": "Communicating Understanding",
+        "weight": 33,
+        "grade": "A",
+        "percent": 95
+      },
+      {
+        "name": "Investigative Practices",
+        "weight": 33,
+        "grade": "B+",
+        "percent": 88.33
+      },
+      {
+        "name": "Sensemaking Practices",
+        "weight": 33,
+        "grade": "A-",
+        "percent": 91.67
+      }
+    ],
+    "assessments": [
+      {
+        "name": "Demo assessment 1",
+        "date": "11/20/2026",
+        "type": "HS Summative",
+        "weight": 10,
+        "scores": [
+          {
+            "code": "HS.DEMO",
+            "category": "Communicating Understanding",
+            "grade": "A"
+          }
+        ]
+      },
+      {
+        "name": "Demo assessment 2",
+        "date": "11/20/2026",
+        "type": "HS Summative",
+        "weight": 10,
+        "scores": [
+          {
+            "code": "HS.DEMO",
+            "category": "Investigative Practices",
+            "grade": "B+"
+          }
+        ]
+      },
+      {
+        "name": "Demo assessment 3",
+        "date": "11/20/2026",
+        "type": "HS Summative",
+        "weight": 10,
+        "scores": [
+          {
+            "code": "HS.DEMO",
+            "category": "Sensemaking Practices",
+            "grade": "A-"
+          }
+        ]
+      },
+      {
+        "name": "Practice activity",
+        "date": "11/21/2026",
+        "type": "HS Formative",
+        "weight": 5,
+        "scores": [
+          {
+            "code": "HS.DEMO",
+            "category": "Communicating Understanding",
+            "grade": "B"
+          }
+        ]
+      }
+    ]
+  }
+]

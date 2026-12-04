@@ -1,0 +1,15 @@
+GRADESYNC — LOCAL DEVELOPMENT EDITION
+
+1. Unzip GradeSync.zip. Open the GradeSync folder in VS Code (File > Open Folder).
+2. Open Terminal > New Terminal. Node.js 22 or newer is recommended.
+3. Run: npm run dev
+4. Open http://localhost:3000 in Chrome. Demo data works immediately, no install required.
+5. To use your existing real grades, copy ~/gradesync/grades.json into the new project's data/grades.json (do not overwrite your old project). Reload the page.
+6. For live sync, stop the server with Control+C, run npm install, then npx playwright install chromium, then npm run dev again. Click Sync grades and complete the official school Google login manually if prompted. Only use your own account and if school permits automated access. The browser profile stays locally in .session; the next sync reuses it when still valid. After the first manual sync, opening the website automatically attempts a sync. If the school session expires, sign in again. If desired, clear the website's local storage to disable auto-sync; stop server and delete .session to remove the saved browser profile.
+7. Optional: click Notifications to allow desktop notifications for grade changes detected during sync. History starts from first imported snapshot; no fabricated history or background polling. Browser local storage stores history; clear site data to remove it. Demo and real history are separate. Do not switch accounts without clearing local data and deleting .session.
+8. Run npm test in another terminal for calculation checks. Stop the server with Control+C when finished. Restart with npm run dev.
+
+PROJECT: server.mjs (local HTTP server), sync.mjs (Playwright import), public/ (interface and centralized engine), data/ (demo and optional private grades), tests/.
+
+IMPORTANT LIMITATIONS
+This is a rebuilt standalone Node.js project, not a copy of your Mac's Next.js folder. It uses native browser JavaScript and CSS, no Next.js dependencies; the same local workflow is supported. The grade planner uses a bounded heuristic rather than exhaustive search. A through C- only; A threshold inferred, B/B- overlap resolved in favor of B. Summatives only, learner attributes ignored, category weights normalized. Official overall percentages are estimates from reported BLCs. AP Chemistry discrepancy intentionally left unchanged and displayed against separate model baseline. Exclusion icons, retakes, exact GPA, term selection and public multi-user authentication are not implemented. Sync selects the latest graded term link per course and has not been tested against the live KIS portal in this environment. Session persistence is not guaranteed indefinitely. Browser may appear during sync. Notifications only occur when the app detects changes on refresh/sync, not when closed. Fonts use installed IBM Plex if available, otherwise system fallbacks. Do not deploy this local server publicly. Do not share grades.json, .session, or your browser storage. The project is bound to loopback only.
