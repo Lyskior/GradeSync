@@ -1,0 +1,8 @@
+node_modules/
+.session/
+data/grades.json
+data/grades.json.tmp
+.env
+.env.*
+*.log
+.DS_Store
