@@ -129,11 +129,12 @@ const server = http.createServer(async (req, res) => {
 
     // Public website files.
     const names = {
-      "/": "index.html",
-      "/index.html": "index.html",
-      "/app.mjs": "app.mjs",
-      "/engine.mjs": "engine.mjs",
-      "/style.css": "style.css",
+        "/": "index.html",
+        "/index.html": "index.html",
+        "/app.mjs": "app.mjs",
+        "/engine.mjs": "engine.mjs",
+        "/style.css": "style.css",
+        "/supabase.mjs": "supabase.mjs",
     };
 
     const file = names[u.pathname];
